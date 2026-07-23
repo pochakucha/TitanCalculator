@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>타이탄 룬 최적화 계산기 | Titan Web 2.0</title>
+<style>
+:root{--bg:#0f172a;--panel:#111827;--line:#334155;--text:#e5e7eb;--muted:#94a3b8;--accent:#38bdf8;--good:#34d399;--warn:#fbbf24;--bad:#fb7185}
+*{box-sizing:border-box} body{margin:0;background:linear-gradient(135deg,#0b1220,#111827);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+.app{max-width:1500px;margin:auto;padding:16px}.title{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:14px}.title h1{font-size:24px;margin:0}.title small{color:var(--muted)}
+.grid{display:grid;grid-template-columns:320px 460px 1fr;gap:12px}.panel{background:rgba(17,24,39,.96);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 12px 30px #0004}.panel h2{font-size:16px;margin:0 0 12px}
+.form-grid{display:grid;grid-template-columns:1fr 110px;gap:7px 8px;align-items:center}.form-grid label{font-size:13px;color:#cbd5e1}.form-grid input,.form-grid select{width:100%;padding:7px 8px;background:#0b1220;border:1px solid #475569;border-radius:7px;color:white}
+.actions{display:grid;gap:7px;margin-top:12px}.btn{border:0;border-radius:8px;padding:10px 12px;font-weight:700;cursor:pointer;background:#334155;color:white}.btn.primary{background:#0284c7}.btn.good{background:#047857}.btn.warn{background:#a16207}.btn:disabled{opacity:.45;cursor:not-allowed}
+.runes{max-height:730px;overflow:auto}.rune-head,.rune-row{display:grid;grid-template-columns:50px 50px 1fr 75px 72px;gap:6px;align-items:center}.rune-head{position:sticky;top:0;background:#111827;padding:4px 0 8px;font-size:12px;color:var(--muted);z-index:2}.rune-row{border-top:1px solid #253044;padding:6px 0;font-size:13px}.rune-row input[type=number]{width:100%;padding:5px;background:#0b1220;border:1px solid #475569;border-radius:6px;color:white}.grade{font-size:11px;font-weight:800}
+.grade-전설{color:#fb7185}.grade-유니크{color:#fb923c}.grade-에픽{color:#facc15}.grade-레어{color:#4ade80}.grade-일반{color:#60a5fa}
+.rune-group{margin:10px 0 4px;padding:9px 10px;border-radius:8px;font-weight:900;letter-spacing:.02em;border:1px solid #334155;background:#0b1220}
+.rune-group.전설{color:#fb7185;border-color:#7f1d1d}.rune-group.유니크{color:#fb923c;border-color:#9a3412}.rune-group.에픽{color:#facc15;border-color:#854d0e}.rune-group.레어{color:#4ade80;border-color:#166534}.rune-group.일반{color:#60a5fa;border-color:#1d4ed8}
+.rune-row.grade-전설{border-left:3px solid #fb7185;padding-left:6px}.rune-row.grade-유니크{border-left:3px solid #fb923c;padding-left:6px}.rune-row.grade-에픽{border-left:3px solid #facc15;padding-left:6px}.rune-row.grade-레어{border-left:3px solid #4ade80;padding-left:6px}.rune-row.grade-일반{border-left:3px solid #60a5fa;padding-left:6px}
+.copy-row{display:flex;gap:8px;margin:10px 0}.copy-row .btn{flex:1}
+.status{margin:0 0 10px;padding:10px;border:1px solid #334155;border-radius:8px;color:#cbd5e1;background:#0b1220}.progress{height:8px;background:#1e293b;border-radius:999px;overflow:hidden;margin-top:7px}.progress>div{height:100%;width:0;background:linear-gradient(90deg,#0ea5e9,#34d399);transition:width .15s}
+.result{white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;line-height:1.55;max-height:760px;overflow:auto;background:#07101e;border:1px solid #334155;border-radius:10px;padding:12px}
+.result .hero{font-family:system-ui,sans-serif}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.card{background:#0b1220;border:1px solid #334155;border-radius:9px;padding:9px}.card b{display:block;font-size:18px}.goodtxt{color:var(--good)}.warntxt{color:var(--warn)}.badtxt{color:var(--bad)}
+.note{font-size:12px;color:var(--muted);margin-top:10px}.profile-row{display:flex;gap:6px}.profile-row select{flex:1}
+@media(max-width:1100px){.grid{grid-template-columns:1fr 1.25fr}.result-panel{grid-column:1/-1}}@media(max-width:720px){.grid{grid-template-columns:1fr}.result-panel{grid-column:auto}.title{display:block}.runes{max-height:none}.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="title"><h1>🦖 타이탄 룬 최적화 계산기 <span style="font-size:12px;background:#0ea5e9;color:white;padding:4px 7px;border-radius:999px;vertical-align:middle">WEB 2.0</span></h1><small>브라우저판 Web 2.0 · 데이터는 기기에만 저장됩니다</small></div>
+  <div class="grid">
+    <section class="panel">
+      <h2>스펙 및 분석 조건</h2>
+      <div class="form-grid" id="statsForm"></div>
+      <h2 style="margin-top:16px">내 프로필</h2>
+      <div class="profile-row"><select id="profileSelect"></select><button class="btn" id="loadProfile">불러오기</button></div>
+      <div class="actions">
+        <button class="btn" id="saveProfile">현재 프로필 저장</button>
+        <button class="btn" id="importTxt">프로필 TXT 불러오기</button>
+        <button class="btn" id="exportTxt">프로필 TXT 내보내기</button>
+        <input type="file" id="fileInput" accept=".txt" hidden>
+      </div>
+      <h2 style="margin-top:16px">실행</h2>
+      <div class="actions">
+        <button class="btn primary" id="calcSelected">선택한 5룬 정밀 계산</button>
+        <button class="btn good" id="optimize">90% 이상 최고딜 조합 찾기</button>
+        <button class="btn warn" id="maxLevel">현재 5룬 최대 말뚝 레벨</button>
+        <button class="btn" id="stopBtn" disabled>계산 중지</button>
+      </div>
+      <p class="note">웹 추천은 모든 유효 조합을 수식으로 1차 평가한 뒤 유력 후보와 각 룬 대표 조합을 몬테카를로로 재검증합니다. 선택한 5룬 계산은 입력한 시뮬횟수로 직접 검증합니다.</p>
+    </section>
+
+    <section class="panel">
+      <h2>보유 룬 <span style="color:var(--muted);font-weight:400">(최고 레벨 하나)</span></h2>
+      <div class="runes">
+        <div class="rune-head"><span>장착</span><span>보유</span><span>룬</span><span>레벨</span><span>등급</span></div>
+        <div id="runeRows"></div>
+      </div>
+    </section>
+
+    <section class="panel result-panel">
+      <h2>분석 결과</h2>
+      <div class="status"><div id="statusText">스펙과 보유 룬을 입력한 뒤 실행하세요.</div><div class="progress"><div id="progressBar"></div></div></div>
+      <div class="copy-row">
+        <button class="btn" id="copyResult">결과 복사</button>
+        <button class="btn" id="resetForm">입력 초기화</button>
+      </div>
+      <div id="result" class="result">아직 계산 결과가 없습니다.</div>
+    </section>
+  </div>
+</div>
+<script>
+const RUNE_DATA = {"메테오":{"grade":"전설","levels":{"1":"50,15,2,2","2":"50,16,2,2","3":"50,17,2,2","4":"50,18,2,2","5":"50,19,2,2","6":"55,20,2,2","7":"55,21,2,2","8":"55,22,2,2","9":"55,23,2,2","10":"55,24,2,2","11":"55,40,4,4","12":"55,41,4,4","13":"55,42,4,4","14":"55,43,4,4,","15":"55,44,4,4","16":"55,50,4,4","17":"55,51,4,4","18":"55,52,4,4","19":"55,53,4,4","20":"55,54,4,4","21":"60,65,7,7,10","22":"60,66,7,7,11","23":"60,67,7,7,12","24":"60,68,7,7,13","25":"60,69,7,7,14","26":"","27":"","28":"","29":"","30":"","31":""},"maxLevel":31},"낙뢰":{"grade":"전설","levels":{"1":"60,60,2,2","2":"60,61,2,2","3":"60,62,2,2","4":"60,63,2,2","5":"60,64,2,2","6":"65,75,2,2","7":"65,76,2,2","8":"65,77,2,2","9":"65,78,2,2","10":"65,79,2,2","11":"70,100,4,4","12":"70,101,4,4","13":"70,102,4,4","14":"70,103,4,4","15":"70,104,4,4","16":"70,124,4,4","17":"70,125,4,4","18":"70,126,4,4","19":"70,127,4,4","20":"70,128,4,4","21":"75,135,7,7,15,20","22":"75,136,7,7,16,20","23":"75,137,7,7,17,20","24":"75,138,7,7,18,20","25":"75,139,7,7,19,20","26":"75,150,7,7,20,20","27":"75,151,7,7,21,20","28":"75,152,7,7,22,20","29":"75,153,7,7,23,20","30":"75,154,7,7,24,20","31":"80,170,10,10,30,30"},"maxLevel":31},"흡혈":{"grade":"유니크","levels":{"1":"15,30","2":"15,32","3":"15,34","4":"15,36","5":"15,38","6":"15,45","7":"15,47","8":"15,49","9":"15,51","10":"15,53","11":"20,55","12":"20,57","13":"20,59","14":"20,61","15":"20,63","16":"20,70","17":"20,72","18":"20,74","19":"20,76","20":"20,78","21":"25,80","22":"25,82","23":"25,84","24":"25,86","25":"25,88","26":"25,95","27":"25,97","28":"25,99","29":"25, 101","30":"25, 103","31":""},"maxLevel":31},"강타":{"grade":"유니크","levels":{"1":"7","2":"7.2","3":"7.4","4":"7.6","5":"7.8","6":"10","7":"10.2","8":"10.4","9":"10.6","10":"10.8","11":"13","12":"13.4","13":"13.8","14":"14.2","15":"14.6","16":"17","17":"17.5","18":"18","19":"18.5","20":"19","21":"23","22":"23.5","23":"24","24":"24.5","25":"25","26":"31","27":"31.5","28":"32","29":"32.5","30":"33","31":""},"maxLevel":31},"방어벽":{"grade":"유니크","levels":{"1":"17.5","2":"18","3":"18.5","4":"19","5":"19.5","6":"25","7":"25.5","8":"26","9":"26.5","10":"27","11":"32.5","12":"33.5","13":"34.5","14":"35.5","15":"36.5","16":"42.5","17":"43.8","18":"45","19":"46.3","20":"47.5","21":"57.5","22":"58.8","23":"60","24":"61.3","25":"62.5","26":"77.5","27":"78.8","28":"80","29":"81.3","30":"82.5","31":""},"maxLevel":31},"보스슬레이어":{"grade":"유니크","levels":{"1":"20","2":"22","3":"24","4":"26","5":"28","6":"40","7":"42","8":"44","9":"46","10":"48","11":"60","12":"62","13":"64","14":"66","15":"68","16":"80","17":"83","18":"86","19":"89","20":"92","21":"110","22":"115","23":"120","24":"125","25":"130","26":"150","27":"160","28":"170","29":"180","30":"190","31":""},"maxLevel":31},"공격력증가[3]":{"grade":"에픽/노랑","levels":{"1":"35","2":"36","3":"37","4":"38","5":"39","6":"40","7":"41","8":"42","9":"43","10":"44","11":"45","12":"46","13":"47","14":"48","15":"49","16":"50","17":"51","18":"52","19":"53","20":"54","21":"55","22":"56","23":"57","24":"58","25":"59","26":"60","27":"62","28":"64","29":"66","30":"68","31":"75"},"maxLevel":31},"체력증가[3]":{"grade":"에픽/노랑","levels":{"1":"875","2":"900","3":"925","4":"950","5":"975","6":"1000","7":"1025","8":"1050","9":"1075","10":"1100","11":"1125","12":"1150","13":"1175","14":"1200","15":"1225","16":"1250","17":"1275","18":"1300","19":"1325","20":"1350","21":"1375","22":"1400","23":"1425","24":"1450","25":"1475","26":"1500","27":"1550","28":"1600","29":"1650","30":"1700","31":"1875"},"maxLevel":31},"압축":{"grade":"에픽/노랑","levels":{"1":"15","2":"15.2","3":"15.4","4":"15.6","5":"15.8","6":"170","7":"17.5","8":"18","9":"18.5","10":"19","11":"22","12":"22.5","13":"23","14":"23.5","15":"24","16":"27","17":"27.5","18":"28","19":"28.5","20":"29","21":"33","22":"33.5","23":"34","24":"34.5","25":"35","26":"39","27":"39.5","28":"40","29":"40.5","30":"41","31":"45"},"maxLevel":31},"매머드":{"grade":"에픽/노랑","levels":{"1":"19.5","2":"20","3":"20.5","4":"21","5":"21.5","6":"27","7":"27.5","8":"28","9":"28.5","10":"29","11":"34.5","12":"35.5","13":"36.5","14":"37.5","15":"38.5","16":"44.5","17":"45.8","18":"47","19":"48.3","20":"49.5","21":"59.5","22":"60.8","23":"62","24":"63.3","25":"64.5","26":"79.5","27":"80.8","28":"82","29":"83.3","30":"84.5","31":"102"},"maxLevel":31},"타이탄가드":{"grade":"에픽/노랑","levels":{"1":"30","2":"33","3":"36","4":"39","5":"42","6":"50","7":"53","8":"56","9":"59","10":"62","11":"70","12":"73","13":"76","14":"79","15":"82","16":"90","17":"93","18":"96","19":"99","20":"102","21":"110","22":"113","23":"116","24":"119","25":"122","26":"130","27":"135","28":"140","29":"145","30":"150","31":"160"},"maxLevel":31},"공격력증가[2]":{"grade":"초록","levels":{"1":"15","2":"16","3":"17","4":"18","5":"19","6":"20","7":"21","8":"22","9":"23","10":"24","11":"25","12":"26","13":"27","14":"28","15":"29","16":"30","17":"31","18":"32","19":"33","20":"34","21":"35","22":"36","23":"37","24":"38","25":"39","26":"40","27":"41","28":"42","29":"43","30":"44","31":"45"},"maxLevel":31},"체력증가[2]":{"grade":"초록","levels":{"1":"375","2":"400","3":"425","4":"450","5":"475","6":"500","7":"525","8":"550","9":"575","10":"600","11":"625","12":"650","13":"675","14":"700","15":"725","16":"750","17":"775","18":"800","19":"825","20":"850","21":"875","22":"900","23":"925","24":"950","25":"975","26":"1000","27":"1025","28":"1050","29":"1075","30":"1100","31":"1125"},"maxLevel":31},"협동공격":{"grade":"초록","levels":{"1":"35, 875","2":"36, 900","3":"37, 925","4":"38, 950","5":"39, 975","6":"40, 1000","7":"41, 1025","8":"42, 1050","9":"43, 1075","10":"44, 1100","11":"45, 1125","12":"46, 1150","13":"47, 1175","14":"48, 1200","15":"49, 1225","16":"50, 1250","17":"51, 1275","18":"52, 1300","19":"53, 1325","20":"54, 1350","21":"55, 1375","22":"56, 1400","23":"57, 1425","24":"58, 1450","25":"59, 1475","26":"60, 1500","27":"62, 1550","28":"64, 1600","29":"66, 1650","30":"68, 1700","31":"75, 1875"},"maxLevel":31},"단단한피부[2]":{"grade":"초록","levels":{"1":"30","2":"32","3":"34","4":"36","5":"38","6":"40","7":"42","8":"44","9":"46","10":"48","11":"50","12":"52","13":"54","14":"56","15":"58","16":"60","17":"62","18":"64","19":"66","20":"68","21":"70","22":"72","23":"74","24":"76","25":"78","26":"80","27":"82","28":"84","29":"86","30":"88","31":"90"},"maxLevel":31},"피해저항[2]":{"grade":"초록","levels":{"1":"30,70","2":"30,72","3":"30,74","4":"30,76","5":"30,78","6":"35,80","7":"35,82","8":"35,84","9":"35,86","10":"35,88","11":"35,90","12":"35,92","13":"35,94","14":"35,96","15":"35,98","16":"40, 100","17":"40, 102","18":"40, 104","19":"40, 106","20":"40, 108","21":"40, 110","22":"40, 112","23":"40, 114","24":"40, 116","25":"40, 118","26":"45, 120","27":"45, 124","28":"45, 128","29":"45, 132","30":"45, 136","31":"50, 150"},"maxLevel":31},"힐":{"grade":"파랑","levels":{"1":"5,1","2":"","3":"","4":"","5":"","6":"","7":"","8":"","9":"","10":"","11":"","12":"","13":"","14":"","15":"","16":"","17":"","18":"","19":"","20":"","21":"","22":"","23":"","24":"","25":"","26":"","27":"","28":"","29":"","30":"","31":"13,8"},"maxLevel":31},"희생":{"grade":"파랑","levels":{"1":"35,10","2":"35,10.5","3":"35,11","4":"35,11.5","5":"35,12","6":"35,15","7":"35,15.5","8":"35,16","9":"35,16.5","10":"35,17","11":"40,20","12":"40,20.5","13":"40,21","14":"40,21.5","15":"40,22","16":"40,25","17":"40,25.5","18":"40,26","19":"40,26.5","20":"40,27","21":"45,30","22":"45,30.5","23":"45,31","24":"45,31.5","25":"45,32","26":"45,35","27":"45,35.5","28":"45,36","29":"45,36.5","30":"45,37","31":"50,45"},"maxLevel":31},"단단한피부[1]":{"grade":"파랑","levels":{"1":"2","2":"4","3":"6","4":"8","5":"10","6":"12","7":"14","8":"16","9":"18","10":"20","11":"22","12":"24","13":"26","14":"28","15":"30","16":"32","17":"34","18":"36","19":"38","20":"40","21":"42","22":"44","23":"46","24":"48","25":"50","26":"52","27":"54","28":"56","29":"58","30":"60","31":"62"},"maxLevel":31}};
+const EXCLUSIVE = [["압축","매머드"]];
+const DURATION = 3000;
+const FIELD_DEFS = [
+ ["nickname","닉네임","text","포차쿠차쓰리"],
+ ["levelCap","레벨캡","number",1400],
+ ["baseHp","기본체력","number",5210],
+ ["baseAtk","기본공격력","number",729],
+ ["moveSpeed","기본이동속도","number",150],
+ ["constHp","별자리체력","number",1000],
+ ["constAtk","별자리공격력","number",135],
+ ["constMove","별자리이동속도","number",0],
+ ["titanBonus","타이탄피해증가(고정)","number",40],
+ ["titanReduction","타이탄피해감소(고정)","number",10],
+ ["extraAtk","공격력증가%","number",3.7],
+ ["extraHp","체력증가%","number",0.7],
+ ["extraBoth","공체증가%","number",3],
+ ["titanLevel","타이탄레벨","number",26],
+ ["simulations","정밀 시뮬횟수","number",3000],
+ ["target","목표생존률%","number",90]
+];
+const $=s=>document.querySelector(s);
+let worker=null;
+
+function init(){
+ const form=$("#statsForm");
+ FIELD_DEFS.forEach(([k,label,type,val])=>{
+   const l=document.createElement("label"); l.textContent=label;
+   const i=document.createElement("input"); i.id=k;i.type=type;i.value=val;i.step="any";
+   form.append(l,i);
+ });
+ const box=$("#runeRows");
+ const GRADE_ORDER=["전설","유니크","에픽","레어","일반"];
+ const RUNE_ORDER=[
+  "메테오","낙뢰",
+  "흡혈","강타","방어벽","보스슬레이어",
+  "압축","타이탄가드","매머드","공격력증가[3]","체력증가[3]",
+  "단단한피부[2]","피해저항[2]","협동공격","공격력증가[2]","체력증가[2]",
+  "단단한피부[1]","희생","힐"
+ ];
+ let lastGrade="";
+ Object.entries(RUNE_DATA)
+ .sort((a,b)=>{
+   const ga=GRADE_ORDER.indexOf(a[1].grade), gb=GRADE_ORDER.indexOf(b[1].grade);
+   if(ga!==gb)return (ga<0?999:ga)-(gb<0?999:gb);
+   const ia=RUNE_ORDER.indexOf(a[0]), ib=RUNE_ORDER.indexOf(b[0]);
+   return (ia<0?999:ia)-(ib<0?999:ib)||a[0].localeCompare(b[0],"ko");
+ })
+ .forEach(([name,d])=>{
+   if(d.grade!==lastGrade){
+     const h=document.createElement("div");h.className="rune-group "+d.grade;
+     const icon={"전설":"🔴","유니크":"🟠","에픽":"🟡","레어":"🟢","일반":"🔵"}[d.grade]||"";
+     h.textContent=icon+" "+d.grade;box.append(h);lastGrade=d.grade;
+   }
+   const row=document.createElement("div");row.className="rune-row grade-"+d.grade;row.dataset.name=name;
+   row.innerHTML=`<input class="equip" type="checkbox" aria-label="${name} 장착">
+   <input class="owned" type="checkbox" aria-label="${name} 보유">
+   <span>${name}</span>
+   <input class="level" type="number" min="0" max="${d.maxLevel}" value="0">
+   <span class="grade grade-${d.grade}">${d.grade}</span>`;
+   const owned=row.querySelector(".owned"), level=row.querySelector(".level");
+   level.addEventListener("input",()=>{owned.checked=Number(level.value)>0});
+   owned.addEventListener("change",()=>{if(owned.checked&&Number(level.value)<=0)level.value=d.maxLevel});
+   row.querySelector(".equip").addEventListener("change",e=>{
+     if(e.target.checked){owned.checked=true;if(Number(level.value)<=0)level.value=d.maxLevel}
+     const count=document.querySelectorAll(".equip:checked").length;
+     if(count>5){e.target.checked=false;alert("장착 룬은 5개까지만 선택할 수 있습니다.")}
+   });
+   box.append(row);
+ });
+ bind();
+ refreshProfiles();
+ const saved=localStorage.getItem("titanWeb:last");
+ if(saved) applyProfile(JSON.parse(saved));
+}
+function bind(){
+ $("#calcSelected").onclick=()=>run("selected");
+ $("#optimize").onclick=()=>run("optimize");
+ $("#maxLevel").onclick=()=>run("maxLevel");
+ $("#stopBtn").onclick=stopWorker;
+ $("#saveProfile").onclick=saveProfile;
+ $("#loadProfile").onclick=()=>{const n=$("#profileSelect").value;if(n){applyProfile(JSON.parse(localStorage.getItem("titanWeb:profile:"+n)));}};
+ $("#importTxt").onclick=()=>$("#fileInput").click();
+ $("#fileInput").onchange=importTxt;
+ $("#exportTxt").onclick=exportTxt;
+ $("#copyResult").onclick=()=>navigator.clipboard.writeText($("#result").innerText).then(()=>alert("결과를 복사했습니다."));
+ $("#resetForm").onclick=()=>{if(confirm("입력값과 룬 선택을 초기화할까요?")){localStorage.removeItem("titanWeb:last");location.reload();}};
+}
+function stats(){
+ const s={};FIELD_DEFS.forEach(([k,,type])=>s[k]=type==="number"?Number($("#"+k).value):$("#"+k).value);
+ if(s.baseHp/10+s.baseAtk<=0)throw Error("기본체력/10 + 기본공격력은 0보다 커야 합니다.");
+ if(s.levelCap<=s.moveSpeed+s.constMove)throw Error("레벨캡은 총 이동속도보다 커야 합니다.");
+ return s;
+}
+function runes(){
+ return [...document.querySelectorAll(".rune-row")].map(row=>({
+  name:row.dataset.name,level:Number(row.querySelector(".level").value),
+  owned:row.querySelector(".owned").checked,equip:row.querySelector(".equip").checked
+ })).filter(x=>x.level>0);
+}
+function profile(){return {stats:stats(),runes:runes()}}
+function applyProfile(p){
+ if(!p)return;Object.entries(p.stats||{}).forEach(([k,v])=>{if($("#"+k))$("#"+k).value=v});
+ const map=Object.fromEntries((p.runes||[]).map(x=>[x.name,x]));
+ document.querySelectorAll(".rune-row").forEach(row=>{
+   const x=map[row.dataset.name], lv=row.querySelector(".level");
+   row.querySelector(".owned").checked=!!x?.owned;row.querySelector(".equip").checked=!!x?.equip;lv.value=x?.level||0;
+ });
+}
+function saveProfile(){
+ const p=profile(), name=(p.stats.nickname||"프로필").trim();
+ localStorage.setItem("titanWeb:profile:"+name,JSON.stringify(p));
+ localStorage.setItem("titanWeb:last",JSON.stringify(p));refreshProfiles(name);alert(name+" 프로필을 저장했습니다.");
+}
+function refreshProfiles(select){
+ const names=Object.keys(localStorage).filter(k=>k.startsWith("titanWeb:profile:")).map(k=>k.slice(17)).sort();
+ $("#profileSelect").innerHTML=names.map(n=>`<option ${n===select?"selected":""}>${n}</option>`).join("");
+}
+const KEYMAP={"닉네임":"nickname","레벨캡":"levelCap","기본체력":"baseHp","기본공격력":"baseAtk","기본이동속도":"moveSpeed","기본이속":"moveSpeed","별자리체력":"constHp","별자리공격력":"constAtk","별자리이동속도":"constMove","별자리이속":"constMove","타이탄피해증가":"titanBonus","보스피해증가":"titanBonus","타이탄피해감소":"titanReduction","보스피해감소":"titanReduction","공격력증가":"extraAtk","체력증가":"extraHp","공체증가":"extraBoth","타이탄레벨":"titanLevel","시뮬횟수":"simulations","목표생존률":"target"};
+function importTxt(e){
+ const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+ rd.onload=()=>{const p={stats:stats(),runes:[]};String(rd.result).split(/\r?\n/).forEach(line=>{
+   line=line.trim();if(!line||!line.includes("="))return;let [k,...rest]=line.split("=");let v=rest.join("=").trim();k=k.trim().replace(/%$/,"");
+   if(KEYMAP[k])p.stats[KEYMAP[k]]=KEYMAP[k]==="nickname"?v:Number(v||0);
+   else if(RUNE_DATA[k])p.runes.push({name:k,level:Number(v||0),owned:Number(v)>0,equip:false});
+ });applyProfile(p);};rd.readAsText(f,"utf-8");e.target.value="";
+}
+function exportTxt(){
+ const p=profile(), reverse={nickname:"닉네임",levelCap:"레벨캡",baseHp:"기본체력",baseAtk:"기본공격력",moveSpeed:"기본이속",constHp:"별자리체력",constAtk:"별자리공격력",constMove:"별자리이속",titanBonus:"보스피해증가",titanReduction:"보스피해감소",extraAtk:"공격력증가",extraHp:"체력증가",extraBoth:"공체증가",titanLevel:"타이탄레벨",simulations:"시뮬횟수",target:"목표생존률"};
+ let txt=Object.entries(reverse).map(([k,n])=>`${n}=${p.stats[k]}`).join("\n")+"\n\n보유룬\n\n";
+ txt+=p.runes.map(x=>`${x.name}=${x.level}`).join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"text/plain;charset=utf-8"}));a.download=(p.stats.nickname||"타이탄프로필")+".txt";a.click();URL.revokeObjectURL(a.href);
+}
+function setBusy(on){
+ ["calcSelected","optimize","maxLevel"].forEach(id=>$("#"+id).disabled=on);$("#stopBtn").disabled=!on;
+}
+function stopWorker(){if(worker){worker.terminate();worker=null}setBusy(false);setStatus("계산을 중지했습니다.",0)}
+function setStatus(text,pct){$("#statusText").textContent=text;$("#progressBar").style.width=(pct||0)+"%"}
+function run(mode){
+ try{
+   const s=stats(), all=runes(), owned=all.filter(x=>x.owned), selected=all.filter(x=>x.equip);
+   if(mode==="selected"||mode==="maxLevel"){if(selected.length!==5)throw Error("장착 룬을 정확히 5개 선택하세요.")}
+   if(mode==="optimize"&&owned.length<5)throw Error("보유 룬을 5개 이상 입력하세요.");
+   localStorage.setItem("titanWeb:last",JSON.stringify(profile()));
+   setBusy(true);$("#result").textContent="계산 중...";setStatus("웹 워커를 시작합니다.",2);
+   const blob=new Blob([WORKER_CODE],{type:"text/javascript"});worker=new Worker(URL.createObjectURL(blob));
+   worker.onmessage=e=>{
+     const m=e.data;if(m.type==="progress")setStatus(m.text,m.pct);
+     if(m.type==="done"){setBusy(false);worker.terminate();worker=null;render(m.payload,mode,s.target)}
+     if(m.type==="error"){setBusy(false);worker.terminate();worker=null;$("#result").textContent="오류: "+m.error;setStatus("오류가 발생했습니다.",0)}
+   };
+   worker.postMessage({mode,stats:s,owned,selected,runeData:RUNE_DATA});
+ }catch(err){alert(err.message)}
+}
+function render(p,mode,target){
+ setStatus("계산 완료",100);
+ if(mode==="selected"){
+   const r=p.result, cls=r.wilson*100>=target?"goodtxt":"warntxt";
+   $("#result").innerHTML=`<div class="hero"><h2>선택한 5룬 정밀 결과</h2><h3>${p.combo}</h3>
+   <div class="cards"><div class="card"><span>생존률</span><b class="${cls}">${pct(r.survival)}</b></div><div class="card"><span>95% 하한</span><b class="${cls}">${pct(r.wilson)}</b></div><div class="card"><span>50분 총딜</span><b>${num(r.damage)}</b></div></div>
+   <p>최종체력 ${num(r.hp)} · 일반공격 ${num(r.atk)} · 보스공격 ${num(r.bossAtk)}</p></div>`;
+ }else if(mode==="maxLevel"){
+   $("#result").innerHTML=`<div class="hero"><h2>현재 5룬 최대 말뚝 레벨</h2><h3>${p.combo}</h3>
+   <div class="cards"><div class="card"><span>추천 최대</span><b class="goodtxt">${p.level}레벨</b></div><div class="card"><span>생존률</span><b>${pct(p.result.survival)}</b></div><div class="card"><span>95% 하한</span><b>${pct(p.result.wilson)}</b></div></div></div>`;
+ }else{
+   const r=p.recommended.result,b=p.barrier?.result;
+   let html=`<div class="hero"><h2>최종 추천 룬 조합</h2><h3>${p.recommended.combo}</h3>
+   <div class="cards"><div class="card"><span>생존률</span><b class="goodtxt">${pct(r.survival)}</b></div><div class="card"><span>95% 하한</span><b class="goodtxt">${pct(r.wilson)}</b></div><div class="card"><span>50분 총딜</span><b>${num(r.damage)}</b></div></div>`;
+   if(p.barrier)html+=`<h2>방어벽 포함 최고 조합</h2><h3>${p.barrier.combo}</h3><p>생존 ${pct(b.survival)} · 하한 ${pct(b.wilson)} · 총딜 ${num(b.damage)} · 추천 대비 ${num(b.damage-r.damage)}</p>`;
+   html+=`</div>\n\n=== 정밀 검증 순위 ===\n`+p.ranking.map((x,i)=>`${String(i+1).padStart(2)}. ${x.result.wilson*100>=target?"[안정권]":"[목표미달]"} 생존 ${pct(x.result.survival)} (하한 ${pct(x.result.wilson)}) | 총딜 ${num(x.result.damage)} | ${x.combo}`).join("\n");
+   $("#result").innerHTML=html;
+ }
+}
+const pct=x=>(x*100).toFixed(2)+"%";const num=x=>Math.round(x).toLocaleString("ko-KR");
+
+const WORKER_CODE = String.raw`
+const post=(text,pct)=>self.postMessage({type:"progress",text,pct});
+const clamp=x=>Number.isFinite(+x)?Math.min(1,Math.max(0,+x)):0;
+function nums(raw){return String(raw||"").replaceAll(" ","").split(",").map(Number).filter(Number.isFinite)}
+function effect(data,name,level){
+ const n=nums(data[name]?.levels?.[String(level)]),e={flatAtk:0,flatHp:0,atkPct:0,hpPct:0,bossPct:0,drFlat:0,drChance:0,drProc:0,lsChance:0,lsPct:0,skillChance:0,skillPct:0,legendAtk:0,legendHp:0,healChance:0,healPct:0};
+ if(name==="흡혈"&&n.length>=2){e.lsChance=n[0]/100;e.lsPct=n[1]/100}
+ else if(name==="강타"&&n.length)e.atkPct=n[0]/100;
+ else if(name==="방어벽"&&n.length)e.hpPct=n[0]/100;
+ else if(name==="압축"&&n.length){e.atkPct=n[0]/100;e.hpPct=-.25}
+ else if(name==="매머드"&&n.length){e.hpPct=n[0]/100;e.atkPct=-.25}
+ else if(name==="보스슬레이어"&&n.length)e.bossPct=n[0]/100;
+ else if(name==="타이탄가드"&&n.length)e.drFlat=n[0];
+ else if((name==="공격력증가[3]"||name==="공격력증가[2]")&&n.length)e.flatAtk=n[0];
+ else if((name==="체력증가[3]"||name==="체력증가[2]")&&n.length)e.flatHp=n[0];
+ else if(name==="협동공격"&&n.length>=2){e.flatAtk=n[0];e.flatHp=n[1]}
+ else if((name==="단단한피부[2]"||name==="단단한피부[1]")&&n.length)e.drFlat=n[0];
+ else if(name==="피해저항[2]"&&n.length>=2){e.drChance=n[0]/100;e.drProc=n[1]}
+ else if(name==="힐"&&n.length>=2){e.healChance=n[0]/100;e.healPct=n[1]/100}
+ else if((name==="메테오"||name==="낙뢰")&&n.length>=4){e.skillChance=n[0]/100;e.skillPct=n[1]/100;e.legendAtk=n[2]/100;e.legendHp=n[3]/100}
+ return e;
+}
+function combine(data,combo){
+ const t={flatAtk:0,flatHp:0,atkPct:0,hpPct:0,bossPct:0,drFlat:0,drChance:0,drProc:0,lsChance:0,lsPct:0,legendAtk:0,legendHp:0,healChance:0,healPct:0};
+ const skills=[];
+ for(const r of combo){const e=effect(data,r.name,r.level);for(const k in t)t[k]+=e[k]||0;if(e.skillChance)skills.push(e)}
+ return {t,skills};
+}
+function finalStats(s,data,combo){
+ const den=s.baseHp/10+s.baseAtk,f=(s.levelCap-s.moveSpeed-s.constMove)/den;
+ const flatHp=s.baseHp*f+s.constHp,flatAtk=s.baseAtk*f+s.constAtk,{t,skills}=combine(data,combo);
+ const hp=(flatHp+t.flatHp)*(1+t.hpPct+t.legendHp+(s.extraHp+s.extraBoth)/100);
+ const atk=(flatAtk+t.flatAtk)*(1+t.atkPct+t.legendAtk+(s.extraAtk+s.extraBoth)/100);
+ const bossAtk=atk*(1+t.bossPct)+s.titanBonus;
+ return {flatHp,flatAtk,hp,atk,bossAtk,t,skills};
+}
+const titanDamage=l=>Math.max(0,(l-6)*15+30);
+function wilson(k,n){const z=1.96,p=k/n,d=1+z*z/n,c=p+z*z/(2*n),m=z*Math.sqrt((p*(1-p)+z*z/(4*n))/n);return Math.max(0,(c-m)/d)}
+function binomial3(p){return (Math.random()<p)+(Math.random()<p)+(Math.random()<p)}
+function simulate(s,data,combo,sims){
+ const st=finalStats(s,data,combo),{hp,atk,bossAtk,t,skills}=st;
+ const incoming=Math.max(0,titanDamage(s.titanLevel)-s.titanReduction-t.drFlat),blocks=1000;
+ const lsP=clamp(t.lsChance),lsAmt=atk*Math.max(0,t.lsPct),healP=clamp(t.healChance),healAmt=hp*Math.max(0,t.healPct),drP=clamp(t.drChance),drAmt=t.drProc;
+ let survive=0,damageSum=0,timeSum=0;
+ let expectedSkill=0;for(const e of skills)expectedSkill+=clamp(e.skillChance)*Math.max(0,e.skillPct);
+ const dmgPerBlock=3*bossAtk*(1+expectedSkill);
+ for(let n=0;n<sims;n++){
+  let cur=hp,damage=0,aliveTime=3000;
+  for(let b=1;b<=blocks;b++){
+   damage+=dmgPerBlock;
+   let heal=binomial3(lsP)*lsAmt+(Math.random()<healP?healAmt:0);
+   let hit=incoming;if(Math.random()<drP)hit=Math.max(0,hit-drAmt);
+   cur=Math.min(hp,cur+heal)-hit;
+   if(cur<=0){aliveTime=b*3;break}
+  }
+  if(cur>0)survive++;damageSum+=damage;timeSum+=aliveTime;
+ }
+ return {survival:survive/sims,wilson:wilson(survive,sims),damage:damageSum/sims,time:timeSum/sims,hp,atk,bossAtk};
+}
+function valid(c){const n=new Set(c.map(x=>x.name));return !(n.has("압축")&&n.has("매머드"))}
+function combos5(a){const out=[];for(let i=0;i<a.length-4;i++)for(let j=i+1;j<a.length-3;j++)for(let k=j+1;k<a.length-2;k++)for(let l=k+1;l<a.length-1;l++)for(let m=l+1;m<a.length;m++){const c=[a[i],a[j],a[k],a[l],a[m]];if(valid(c))out.push(c)}return out}
+const comboText=c=>c.map(x=>x.name+x.level).join(" / ");
+function analytic(s,data,c){
+ const st=finalStats(s,data,c),t=st.t;
+ const incoming=Math.max(0,titanDamage(s.titanLevel)-s.titanReduction-t.drFlat),dr=t.drChance*Math.min(incoming,t.drProc);
+ const heal=3*clamp(t.lsChance)*st.atk*Math.max(0,t.lsPct)+clamp(t.healChance)*st.hp*Math.max(0,t.healPct);
+ let skill=0;for(const e of st.skills)skill+=clamp(e.skillChance)*Math.max(0,e.skillPct);
+ return {survivalScore:heal-(incoming-dr)+st.hp/1000,damage:3000*st.bossAtk*(1+skill)}
+}
+function pickCandidates(s,data,all){
+ const scored=all.map(c=>({c,...analytic(s,data,c)})),map=new Map();
+ const add=a=>a.forEach(x=>map.set(comboText(x.c),x.c));
+ add([...scored].sort((a,b)=>b.survivalScore-a.survivalScore).slice(0,70));
+ const topSurv=scored[0]?.survivalScore??0;
+ add(scored.filter(x=>x.survivalScore>=topSurv-Math.max(5,Math.abs(topSurv)*.5)).sort((a,b)=>b.damage-a.damage).slice(0,70));
+ for(const rune of new Set(all.flat().map(x=>x.name))){
+  const arr=scored.filter(x=>x.c.some(y=>y.name===rune)).sort((a,b)=>(b.survivalScore-a.survivalScore)||(b.damage-a.damage));
+  if(arr[0])add([arr[0]]);
+ }
+ return [...map.values()];
+}
+self.onmessage=e=>{
+ try{
+  const {mode,stats:s,owned,selected,runeData:data}=e.data;
+  if(mode==="selected"){post("선택 조합 정밀 시뮬레이션",20);const r=simulate(s,data,selected,Math.max(100,Math.floor(s.simulations)));self.postMessage({type:"done",payload:{combo:comboText(selected),result:r}});return}
+  if(mode==="maxLevel"){
+   let lo=1,hi=201,best=null;while(lo+1<hi){const mid=Math.floor((lo+hi)/2);s.titanLevel=mid;post("최대 말뚝 탐색: "+mid+"레벨",20+mid/3);const r=simulate(s,data,selected,Math.max(300,Math.min(1200,Math.floor(s.simulations/3))));if(r.wilson>=s.target/100){lo=mid;best=r}else hi=mid}
+   s.titanLevel=lo;best=simulate(s,data,selected,Math.max(500,Math.floor(s.simulations)));self.postMessage({type:"done",payload:{combo:comboText(selected),level:lo,result:best}});return;
+  }
+  post("모든 유효 5룬 조합 생성",5);const all=combos5(owned);post("전체 "+all.length.toLocaleString()+"개 조합 수식 평가",15);
+  const candidates=pickCandidates(s,data,all);post("고속 후보 검증 "+candidates.length+"개",30);
+  const quickN=Math.max(80,Math.min(180,Math.floor(s.simulations/20)||80)),quick=[];
+  candidates.forEach((c,i)=>{quick.push({combo:c,result:simulate(s,data,c,quickN)});if(i%5===0)post("고속 후보 검증 "+(i+1)+"/"+candidates.length,30+35*(i+1)/candidates.length)});
+  const target=s.target/100;
+  const map=new Map(),add=x=>map.set(comboText(x.combo),x.combo);
+  quick.sort((a,b)=>((b.result.survival>=target-.06)-(a.result.survival>=target-.06))||(b.result.damage-a.result.damage));
+  quick.slice(0,24).forEach(add);
+  [...quick].sort((a,b)=>b.result.survival-a.result.survival).slice(0,8).forEach(add);
+  for(const rune of new Set(owned.map(x=>x.name))){const arr=quick.filter(x=>x.combo.some(y=>y.name===rune)).sort((a,b)=>b.result.damage-a.result.damage);if(arr[0])add(arr[0])}
+  const finalists=[...map.values()],precise=[];
+  finalists.forEach((c,i)=>{post("정밀 검증 "+(i+1)+"/"+finalists.length,68+30*(i+1)/finalists.length);precise.push({combo:c,result:simulate(s,data,c,Math.max(300,Math.floor(s.simulations)))})});
+  precise.sort((a,b)=>((b.result.wilson>=target)-(a.result.wilson>=target))||(b.result.damage-a.result.damage));
+  const stable=precise.filter(x=>x.result.wilson>=target),recommended=stable[0]||precise[0];
+  const barrierStable=precise.filter(x=>x.combo.some(y=>y.name==="방어벽")&&x.result.wilson>=target);
+  const barrier=barrierStable.sort((a,b)=>b.result.damage-a.result.damage)[0]||precise.filter(x=>x.combo.some(y=>y.name==="방어벽")).sort((a,b)=>b.result.wilson-a.result.wilson)[0]||null;
+  self.postMessage({type:"done",payload:{recommended:{combo:comboText(recommended.combo),result:recommended.result},barrier:barrier?{combo:comboText(barrier.combo),result:barrier.result}:null,ranking:precise.slice(0,30).map(x=>({combo:comboText(x.combo),result:x.result})),total:all.length}});
+ }catch(err){self.postMessage({type:"error",error:err.stack||err.message})}
+};`;
+init();
+</script>
+</body>
+</html>
